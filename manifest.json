@@ -1,0 +1,17 @@
+{
+  "name": "Balaji Software Solution",
+  "short_name": "Balaji Store",
+  "description": "Computer & CCTV Inventory, Purchase, Sales and GST Invoice Billing",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
