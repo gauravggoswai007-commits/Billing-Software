@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Balaji Software Solution - Inventory & Billing</title>
+  <title>Kamakshi Infotech - Inventory & Billing</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -351,6 +351,7 @@
     /* Invoice Sheet */
     .invoice-paper { border: 1px solid var(--border); padding: 18px; background: #fff; color: #111827; border-radius: 6px; }
     .inv-header { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .inv-store { max-width: 420px; }
     .inv-store h2 { font-size: 1.25rem; margin-bottom: 4px; color: var(--primary); }
     .inv-store p, .inv-meta p { font-size: 0.8rem; color: #334155; margin-bottom: 2px; }
     .inv-meta { text-align: right; }
@@ -385,10 +386,30 @@
     .toast.show { opacity: 1; }
 
     @media print {
-      body { background: #fff; padding: 0; }
+      html, body {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
       #loginScreen, .app-shell, .no-print, .toast { display: none !important; }
-      #invoiceModal { position: static !important; display: block !important; background: none !important; padding: 0 !important; }
-      #invoiceModal .modal { box-shadow: none !important; max-width: 100% !important; max-height: none !important; padding: 0 !important; }
+      #invoiceModal {
+        position: static !important;
+        display: block !important;
+        background: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+      }
+      #invoiceModal .modal {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+      }
       .invoice-paper { border: none !important; padding: 0 !important; }
     }
   </style>
@@ -399,8 +420,8 @@
   <section class="login-wrapper" id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
-        <div class="login-logo">BS</div>
-        <h1>Balaji Software Solution</h1>
+        <div class="login-logo">KI</div>
+        <h1>Kamakshi Infotech</h1>
         <p>Computer &amp; CCTV Inventory &amp; Billing</p>
       </div>
 
@@ -436,7 +457,7 @@
   <div class="container app-shell" id="appShell" style="display: none;">
     <header>
       <div>
-        <h1>Balaji Software Solution</h1>
+        <h1>Kamakshi Infotech</h1>
         <p id="loggedUserLabel">Computer &amp; CCTV Inventory &amp; Billing • Offline Storage</p>
       </div>
       <div class="header-actions">
@@ -682,7 +703,7 @@
                 <th>Items</th>
                 <th>Payment</th>
                 <th>Total</th>
-                <th>Action</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="invoicesBody"></tbody>
@@ -756,7 +777,7 @@
   <!-- Store Settings, Login Security & Backup Modal -->
   <div class="modal-backdrop no-print" id="settingsModal">
     <div class="modal">
-      <h3>Balaji Software Solution — Settings</h3>
+      <h3>Kamakshi Infotech — Settings</h3>
       <form id="settingsForm" style="margin-top: 12px;">
         <div class="form-group">
           <label for="setCurrency">Currency</label>
@@ -776,7 +797,7 @@
         </div>
         <div class="form-group">
           <label for="setStoreAddress">Shop Address</label>
-          <textarea id="setStoreAddress" rows="2"></textarea>
+          <textarea id="setStoreAddress" rows="3"></textarea>
         </div>
         <div class="form-group">
           <label for="setStoreGstin">Store GSTIN</label>
@@ -816,14 +837,16 @@
     </div>
   </div>
 
-  <!-- Invoice Print / Share Modal -->
+  <!-- Invoice Print / PDF / Share Modal -->
   <div class="modal-backdrop" id="invoiceModal">
     <div class="modal modal-lg">
       <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <h3>Invoice Preview</h3>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary btn-sm" id="downloadPdfBtn">Download PDF</button>
           <button type="button" class="btn-success btn-sm" id="shareInvoiceBtn">Share / WhatsApp</button>
-          <button type="button" class="btn-primary btn-sm" id="printInvoiceBtn">Print / PDF</button>
+          <button type="button" class="btn-outline btn-sm" id="printInvoiceBtn">Print</button>
+          <button type="button" class="btn-del btn-sm" id="deleteFromPreviewBtn">Delete Bill</button>
           <button type="button" class="btn-outline btn-sm" id="closeInvoiceBtn">Close</button>
         </div>
       </div>
@@ -846,11 +869,18 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const DB_NAME = "BalajiSoftwareSolutionDB";
+    const DB_NAME = "KamakshiInfotechDB";
     const DB_STORE = "appState";
     const DB_KEY = "main";
-    const FALLBACK_KEY = "balaji_software_backup_v1";
-    const SESSION_KEY = "balaji_logged_in";
+    const FALLBACK_KEY = "kamakshi_infotech_backup_v1";
+    const SESSION_KEY = "kamakshi_logged_in";
+
+    const DEFAULT_STORE = {
+      name: "Kamakshi Infotech",
+      phone: "9265124908 / 8238680661",
+      address: "Shop no.2 First floor Rajhans Apartment\nnear Sardar Soda Baroi Road, Mundra",
+      gstin: ""
+    };
 
     const DEFAULT_CATEGORIES = [
       "CCTV Cameras",
@@ -883,12 +913,7 @@
     let state = {
       currency: "INR",
       nextInvoiceNum: 1,
-      store: {
-        name: "Balaji Software Solution",
-        phone: "+91 98765 43210",
-        address: "Computer & CCTV Sales & Service",
-        gstin: ""
-      },
+      store: { ...DEFAULT_STORE },
       auth: {
         username: "admin",
         passHash: hashPassword("1234"),
@@ -972,10 +997,30 @@
       }
 
       if (loaded && Array.isArray(loaded.products)) {
+        const oldNames = ["Balaji Software Solution", "Apex Computers & CCTV Solutions", ""];
+        const oldAddrs = [
+          "Computer & CCTV Sales & Service",
+          "Shop 12, Tech Plaza, Main Market Road",
+          "Shop no 2 first floor Rajhans Apartment near Sardar Soda Baroi Road Mundra",
+          ""
+        ];
+        const savedStore = loaded.store || {};
+
         state = {
           currency: loaded.currency || "INR",
           nextInvoiceNum: loaded.nextInvoiceNum || 1,
-          store: loaded.store || state.store,
+          store: {
+            name: (!savedStore.name || oldNames.includes(savedStore.name))
+              ? DEFAULT_STORE.name
+              : savedStore.name,
+            phone: (!savedStore.phone || savedStore.phone === "+91 98765 43210")
+              ? DEFAULT_STORE.phone
+              : savedStore.phone,
+            address: (!savedStore.address || oldAddrs.includes(savedStore.address))
+              ? DEFAULT_STORE.address
+              : savedStore.address,
+            gstin: savedStore.gstin || ""
+          },
           auth: loaded.auth && loaded.auth.username ? loaded.auth : state.auth,
           categories: Array.isArray(loaded.categories) && loaded.categories.length > 0
             ? loaded.categories
@@ -1017,7 +1062,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 2500);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function switchTab(tabName) {
@@ -1027,6 +1072,334 @@
       ["inventory", "addProduct", "billing", "invoices", "transactions"].forEach((t) => {
         document.getElementById(t + "Tab").style.display = t === tabName ? "block" : "none";
       });
+    }
+
+    // =========================================================================
+    // 100% OFFLINE PURE-JS A4 PDF GENERATOR (Works on Mobile APK, PWA & PC)
+    // =========================================================================
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const lines = [];
+      const paragraphs = String(text || "").split("\n");
+      for (const para of paragraphs) {
+        const words = para.trim().split(/\s+/);
+        let current = "";
+        for (const w of words) {
+          const test = current ? current + " " + w : w;
+          if (ctx.measureText(test).width > maxWidth && current) {
+            lines.push(current);
+            current = w;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+      }
+      return lines.length ? lines : [""];
+    }
+
+    function renderInvoiceToCanvas(inv) {
+      const W = 1240;
+      const H = 1754; // A4 at 150 DPI
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // White paper background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      const M = 70; // margin
+      const CW = W - M * 2;
+      let y = 75;
+      const s = state.store;
+
+      // Store Name
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "bold 40px Arial, Helvetica, sans-serif";
+      ctx.fillText(s.name || "Kamakshi Infotech", M, y);
+
+      // Invoice Title on Right
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 30px Arial, Helvetica, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(inv.gstRate > 0 ? "TAX INVOICE" : "RETAIL INVOICE", W - M, y);
+      ctx.textAlign = "left";
+
+      y += 32;
+      let leftY = y;
+      let rightY = y;
+
+      // Store Address & Phone (Left)
+      ctx.fillStyle = "#334155";
+      ctx.font = "21px Arial, Helvetica, sans-serif";
+      if (s.address) {
+        const addrLines = wrapCanvasText(ctx, s.address, 650);
+        for (const line of addrLines) {
+          ctx.fillText(line, M, leftY);
+          leftY += 28;
+        }
+      }
+      if (s.phone) {
+        ctx.fillText("Ph: " + s.phone, M, leftY);
+        leftY += 28;
+      }
+      if (s.gstin) {
+        ctx.font = "bold 21px Arial, Helvetica, sans-serif";
+        ctx.fillText("GSTIN: " + s.gstin, M, leftY);
+        leftY += 28;
+      }
+
+      // Invoice Meta (Right)
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 22px Arial, Helvetica, sans-serif";
+      ctx.fillText("Invoice #: " + inv.invoiceNo, W - M, rightY);
+      rightY += 28;
+      ctx.fillStyle = "#334155";
+      ctx.font = "20px Arial, Helvetica, sans-serif";
+      ctx.fillText("Date: " + new Date(inv.timestamp).toLocaleString(), W - M, rightY);
+      rightY += 28;
+      ctx.fillText("Payment: " + inv.paymentMode, W - M, rightY);
+      rightY += 28;
+      ctx.textAlign = "left";
+
+      y = Math.max(leftY, rightY) + 14;
+
+      // Header Divider
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(M, y);
+      ctx.lineTo(W - M, y);
+      ctx.stroke();
+      y += 24;
+
+      // Customer Box
+      ctx.font = "21px Arial, Helvetica, sans-serif";
+      const custLine1 = `Bill To: ${inv.customerName}` +
+        (inv.customerPhone ? `   |   Ph: ${inv.customerPhone}` : "") +
+        (inv.customerGstin ? `   |   GSTIN: ${inv.customerGstin}` : "");
+      const custAddrLines = inv.customerAddress
+        ? wrapCanvasText(ctx, "Address: " + inv.customerAddress, CW - 36)
+        : [];
+      const boxH = 44 + custAddrLines.length * 26 + 10;
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(M, y, CW, boxH);
+      ctx.strokeRect(M, y, CW, boxH);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 21px Arial, Helvetica, sans-serif";
+      ctx.fillText(custLine1, M + 18, y + 32);
+
+      if (custAddrLines.length) {
+        ctx.font = "20px Arial, Helvetica, sans-serif";
+        ctx.fillStyle = "#334155";
+        let cy = y + 60;
+        for (const l of custAddrLines) {
+          ctx.fillText(l, M + 18, cy);
+          cy += 26;
+        }
+      }
+      y += boxH + 24;
+
+      // Items Table Header
+      const colX = {
+        no: M + 12,
+        item: M + 65,
+        war: M + 560,
+        qty: M + 740,
+        rate: M + 910,
+        amt: W - M - 14
+      };
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(M, y, CW, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px Arial, Helvetica, sans-serif";
+      ctx.fillText("#", colX.no, y + 29);
+      ctx.fillText("ITEM DESCRIPTION", colX.item, y + 29);
+      ctx.fillText("WARRANTY", colX.war, y + 29);
+      ctx.textAlign = "right";
+      ctx.fillText("QTY", colX.qty, y + 29);
+      ctx.fillText("RATE", colX.rate, y + 29);
+      ctx.fillText("AMOUNT", colX.amt, y + 29);
+      ctx.textAlign = "left";
+      y += 44;
+
+      // Items Rows
+      const maxTableBottom = H - 360;
+      inv.items.forEach((item, idx) => {
+        ctx.font = "20px Arial, Helvetica, sans-serif";
+        const nameLines = wrapCanvasText(ctx, item.name, 470);
+        const rowH = Math.max(46, nameLines.length * 26 + 18);
+
+        if (y + rowH > maxTableBottom) return; // safety guard
+
+        if (idx % 2 === 1) {
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(M, y, CW, rowH);
+        }
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "20px Arial, Helvetica, sans-serif";
+        ctx.fillText(String(idx + 1), colX.no, y + 30);
+
+        ctx.font = "bold 20px Arial, Helvetica, sans-serif";
+        nameLines.forEach((line, li) => {
+          ctx.fillText(line, colX.item, y + 30 + li * 25);
+        });
+
+        ctx.font = "19px Arial, Helvetica, sans-serif";
+        ctx.fillStyle = "#334155";
+        ctx.fillText(item.warranty || "-", colX.war, y + 30);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#0f172a";
+        ctx.fillText(String(item.qty), colX.qty, y + 30);
+        ctx.fillText(formatMoney(item.rate), colX.rate, y + 30);
+        ctx.font = "bold 20px Arial, Helvetica, sans-serif";
+        ctx.fillText(formatMoney(item.rate * item.qty), colX.amt, y + 30);
+        ctx.textAlign = "left";
+
+        y += rowH;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(M, y);
+        ctx.lineTo(W - M, y);
+        ctx.stroke();
+      });
+
+      y += 28;
+
+      // Totals Box (Right) & Terms (Left)
+      const totX = W - M - 400;
+      let ty = y;
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "bold 19px Arial, Helvetica, sans-serif";
+      ctx.fillText("Terms & Warranty Note:", M, ty + 20);
+      ctx.font = "17px Arial, Helvetica, sans-serif";
+      const termLines = wrapCanvasText(
+        ctx,
+        "1. Hardware & CCTV warranty applies against manufacturing defects with original invoice.\n2. Physical burn, surge damage, or broken seals are excluded.",
+        560
+      );
+      termLines.forEach((l, i) => ctx.fillText(l, M, ty + 48 + i * 24));
+
+      // Totals rows
+      function drawTotalRow(label, val, bold = false, color = "#0f172a", size = 21) {
+        ctx.fillStyle = color;
+        ctx.font = `${bold ? "bold " : ""}${size}px Arial, Helvetica, sans-serif`;
+        ctx.fillText(label, totX, ty + 22);
+        ctx.textAlign = "right";
+        ctx.fillText(val, W - M, ty + 22);
+        ctx.textAlign = "left";
+        ty += 34;
+      }
+
+      drawTotalRow("Subtotal:", formatMoney(inv.subtotal));
+      if (inv.discount > 0) {
+        drawTotalRow("Discount:", "-" + formatMoney(inv.discount));
+      }
+      if (inv.gstRate > 0) {
+        drawTotalRow(`GST (${inv.gstRate}%):`, formatMoney(inv.gstAmount));
+      }
+
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(totX, ty - 6);
+      ctx.lineTo(W - M, ty - 6);
+      ctx.stroke();
+      ty += 8;
+
+      drawTotalRow("Grand Total:", formatMoney(inv.grandTotal), true, "#15803d", 26);
+
+      // Signature Footer
+      const footY = H - 100;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(M, footY);
+      ctx.lineTo(M + 260, footY);
+      ctx.moveTo(W - M - 280, footY);
+      ctx.lineTo(W - M, footY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "18px Arial, Helvetica, sans-serif";
+      ctx.fillText("Customer Signature", M, footY + 26);
+      ctx.textAlign = "right";
+      ctx.fillText("For " + (s.name || "Kamakshi Infotech"), W - M, footY + 26);
+      ctx.textAlign = "left";
+
+      return canvas;
+    }
+
+    function createPdfBlobFromInvoice(inv) {
+      const canvas = renderInvoiceToCanvas(inv);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+      const base64 = dataUrl.split(",")[1];
+      const binStr = atob(base64);
+      const imgBytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+      const enc = new TextEncoder();
+      const chunks = [];
+      let offset = 0;
+      const offsets = [0];
+
+      function pushStr(str) {
+        const b = enc.encode(str);
+        chunks.push(b);
+        offset += b.length;
+      }
+      function pushBytes(b) {
+        chunks.push(b);
+        offset += b.length;
+      }
+
+      pushStr("%PDF-1.4\n");
+      pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+      offsets[1] = offset;
+      pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+      offsets[2] = offset;
+      pushStr("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+
+      offsets[3] = offset;
+      pushStr("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
+
+      offsets[4] = offset;
+      pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+      pushBytes(imgBytes);
+      pushStr("\nendstream\nendobj\n");
+
+      const contentStream = "q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n";
+      offsets[5] = offset;
+      pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+      const xrefOffset = offset;
+      pushStr("xref\n0 6\n0000000000 65535 f \n");
+      for (let i = 1; i <= 5; i++) {
+        pushStr(String(offsets[i]).padStart(10, "0") + " 00000 n \n");
+      }
+      pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+      const pdfBytes = new Uint8Array(offset);
+      let pos = 0;
+      for (const c of chunks) {
+        pdfBytes.set(c, pos);
+        pos += c.length;
+      }
+
+      return new Blob([pdfBytes], { type: "application/pdf" });
     }
 
     // Auth / Login Logic
@@ -1383,6 +1756,7 @@
       renderBillCart();
     };
 
+    // Invoices Rendering, Preview & Delete
     function renderInvoices() {
       const q = document.getElementById("invoiceSearch").value.trim().toLowerCase();
       const list = [...state.invoices].reverse().filter((inv) => {
@@ -1403,11 +1777,49 @@
             <td>${count}</td>
             <td><small>${escapeHtml(inv.paymentMode)}</small></td>
             <td><strong>${formatMoney(inv.grandTotal)}</strong></td>
-            <td><button class="btn-sm btn-buy" onclick="viewInvoice('${inv.id}')">View</button></td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn-sm btn-buy" onclick="viewInvoice('${inv.id}')">View</button>
+                <button class="btn-sm btn-del" onclick="deleteInvoice('${inv.id}')">Del</button>
+              </div>
+            </td>
           </tr>
         `;
       }).join("");
     }
+
+    window.deleteInvoice = function (id) {
+      const inv = state.invoices.find((i) => i.id === id);
+      if (!inv) return;
+
+      askConfirm(
+        "Delete Invoice",
+        `Delete invoice ${inv.invoiceNo} (${formatMoney(inv.grandTotal)})? Billed item quantities will be restored back to inventory stock and removed from Total Sell.`,
+        async () => {
+          for (const item of inv.items) {
+            const prod = state.products.find((p) => p.id === item.productId);
+            if (prod) {
+              prod.qty += item.qty;
+            }
+          }
+
+          state.transactions = state.transactions.filter(
+            (tx) => !(tx.type === "SELL" && tx.ref === inv.invoiceNo)
+          );
+
+          state.invoices = state.invoices.filter((i) => i.id !== id);
+
+          if (currentViewingInvoice && currentViewingInvoice.id === id) {
+            document.getElementById("invoiceModal").classList.remove("open");
+            currentViewingInvoice = null;
+          }
+
+          await saveState();
+          renderAll();
+          showToast(`Deleted ${inv.invoiceNo} & restored stock`);
+        }
+      );
+    };
 
     window.viewInvoice = function (id) {
       const inv = state.invoices.find((i) => i.id === id);
@@ -1426,13 +1838,15 @@
         </tr>
       `).join("");
 
+      const formattedAddress = escapeHtml(s.address).replace(/\n/g, "<br>");
+
       document.getElementById("invoicePaperContainer").innerHTML = `
         <div class="invoice-paper">
           <div class="inv-header">
             <div class="inv-store">
               <h2>${escapeHtml(s.name)}</h2>
-              ${s.address ? `<p>${escapeHtml(s.address)}</p>` : ""}
-              ${s.phone ? `<p>Ph: ${escapeHtml(s.phone)}</p>` : ""}
+              ${s.address ? `<p><strong>Address:</strong> ${formattedAddress}</p>` : ""}
+              ${s.phone ? `<p><strong>Ph:</strong> ${escapeHtml(s.phone)}</p>` : ""}
               ${s.gstin ? `<p><strong>GSTIN:</strong> ${escapeHtml(s.gstin)}</p>` : ""}
             </div>
             <div class="inv-meta">
@@ -1657,17 +2071,69 @@
       showToast(`Saved ${invoiceNo}`);
     });
 
-    // Print & WhatsApp/Text Share
-    document.getElementById("printInvoiceBtn").addEventListener("click", () => window.print());
+    // Invoice Preview Actions (Download PDF, Share, Print, Delete, Close)
+    document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+      if (!currentViewingInvoice) return;
+      try {
+        const pdfBlob = createPdfBlobFromInvoice(currentViewingInvoice);
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Kamakshi-Infotech-${currentViewingInvoice.invoiceNo}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast("PDF Invoice downloaded!");
+      } catch (err) {
+        console.error(err);
+        showToast("Could not generate PDF.");
+      }
+    });
+
+    document.getElementById("printInvoiceBtn").addEventListener("click", () => {
+      try {
+        window.print();
+      } catch (e) {
+        showToast("Use Download PDF on this device.");
+      }
+    });
+
     document.getElementById("closeInvoiceBtn").addEventListener("click", () => {
       document.getElementById("invoiceModal").classList.remove("open");
+    });
+
+    document.getElementById("deleteFromPreviewBtn").addEventListener("click", () => {
+      if (currentViewingInvoice) deleteInvoice(currentViewingInvoice.id);
     });
 
     document.getElementById("shareInvoiceBtn").addEventListener("click", async () => {
       if (!currentViewingInvoice) return;
       const inv = currentViewingInvoice;
+      const s = state.store;
+
+      // Try sharing real PDF file first (works on Android Chrome / Mobile)
+      try {
+        const pdfBlob = createPdfBlobFromInvoice(inv);
+        const pdfFile = new File([pdfBlob], `Kamakshi-Infotech-${inv.invoiceNo}.pdf`, {
+          type: "application/pdf"
+        });
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            title: `Invoice ${inv.invoiceNo} - ${s.name}`,
+            files: [pdfFile]
+          });
+          return;
+        }
+      } catch (e) {
+        // Fallback to text share below
+      }
+
       const lines = [
-        `*${state.store.name}*`,
+        `*${s.name}*`,
+        s.address ? s.address : null,
+        s.phone ? `Ph: ${s.phone}` : null,
+        `------------------------`,
         `Invoice: ${inv.invoiceNo}`,
         `Date: ${new Date(inv.timestamp).toLocaleString()}`,
         `Customer: ${inv.customerName}`,
@@ -1710,7 +2176,7 @@
       e.preventDefault();
       state.currency = document.getElementById("setCurrency").value;
       state.store = {
-        name: document.getElementById("setStoreName").value.trim() || "Balaji Software Solution",
+        name: document.getElementById("setStoreName").value.trim() || DEFAULT_STORE.name,
         phone: document.getElementById("setStorePhone").value.trim(),
         address: document.getElementById("setStoreAddress").value.trim(),
         gstin: document.getElementById("setStoreGstin").value.trim()
@@ -1744,7 +2210,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `balaji-software-solution-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `kamakshi-infotech-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast("Backup downloaded");
